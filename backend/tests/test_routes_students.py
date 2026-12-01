@@ -41,8 +41,8 @@ def test_list_students(client):
     assert student["grade"] is None
 
 
-def test_list_students_grade_prefers_final_score(client):
-    enrollment = {**SAMPLE_ENROLLMENT, "grades": {"final_score": 87.5, "current_score": 60}}
+def test_list_students_grade_prefers_current_score(client):
+    enrollment = {**SAMPLE_ENROLLMENT, "grades": {"final_score": 60, "current_score": 87.5}}
     with respx.mock:
         respx.get(f"{CANVAS_BASE}/api/v1/courses/5/enrollments").mock(
             return_value=Response(200, json=[enrollment])
@@ -51,8 +51,8 @@ def test_list_students_grade_prefers_final_score(client):
     assert resp.json()[0]["grade"] == "87.5%"
 
 
-def test_list_students_grade_falls_back_to_current_score(client):
-    enrollment = {**SAMPLE_ENROLLMENT, "grades": {"current_score": 90}}
+def test_list_students_grade_falls_back_to_final_score(client):
+    enrollment = {**SAMPLE_ENROLLMENT, "grades": {"final_score": 90}}
     with respx.mock:
         respx.get(f"{CANVAS_BASE}/api/v1/courses/5/enrollments").mock(
             return_value=Response(200, json=[enrollment])

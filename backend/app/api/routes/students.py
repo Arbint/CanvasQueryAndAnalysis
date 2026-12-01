@@ -18,10 +18,12 @@ def _parse_grade(enrollment: dict) -> str | None:
     # Letter grades require a permission this app doesn't have (see feedback15);
     # the overall percentage total is visible under a lighter permission and
     # Canvas omits it gracefully rather than failing when even that's missing.
+    # Uses current_score (the gradebook "Current Score": ungraded assignments
+    # left out) rather than final_score, which counts them as 0 (feedback41).
     grades = enrollment.get("grades") or {}
-    score = grades.get("final_score")
+    score = grades.get("current_score")
     if score is None:
-        score = grades.get("current_score")
+        score = grades.get("final_score")
     if score is None:
         return None
     return f"{score:g}%"
