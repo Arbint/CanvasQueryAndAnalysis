@@ -1,6 +1,7 @@
 import {
   Background,
   Controls,
+  Panel,
   ReactFlow,
   SelectionMode,
   addEdge,
@@ -14,10 +15,10 @@ import {
   type OnNodesChange,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { useCallback, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import { useCallback, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import type { Student } from '../../api/types'
 import { uniqueId } from '../../lib/ids'
-import { evaluateGraph, isSourceNodeType } from './graphEngine'
+import { OUTPUT_NODE_TYPE, evaluateGraph, isSourceNodeType } from './graphEngine'
 import { CommentBoxNode } from './nodes/CommentBoxNode'
 import { CourseCollectionNode } from './nodes/CourseCollectionNode'
 import { CourseNode } from './nodes/CourseNode'
@@ -27,6 +28,8 @@ import { OutputNode } from './nodes/OutputNode'
 import { SubtractNode } from './nodes/SubtractNode'
 import { UnionNode } from './nodes/UnionNode'
 import { NodePalette } from './NodePalette'
+import { copySelection, pasteClipboard, readGraphClipboard, writeGraphClipboard } from './graphClipboard'
+import { useGraphHistory } from './useGraphHistory'
 import './NodeGraph.css'
 
 const NODE_TYPE_MAP = {
@@ -62,6 +65,16 @@ type MarqueeSnapshot = {
  * pan, as in Unreal's blueprint editor.
  */
 const PAN_BUTTONS = [1, 2]
+
+/** A right-button press that moves further than this is a pan, not a click. */
+const RIGHT_CLICK_SLOP = 4
+
+/** Room the right-click menu needs, to keep it inside the canvas. */
+const CONTEXT_MENU_SIZE = { width: 170, height: 80 }
+
+/** Text fields keep their own keyboard shortcuts and context menu. */
+const isTextTarget = (target: EventTarget | null) =>
+  !!(target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable="true"]')
 
 type DragGroup = {
   commentId: string
@@ -131,7 +144,7 @@ export interface GraphCanvasProps {
 
 /**
  * The node editor: nodes, connections, Tab palette, comment boxes, marquee
- * selection and double-click to show a node's students. Used by the
+ * selection, undo / redo and double-click to show a node's students. Used by the
  * Aggregation Graph tab and the Trend Analysis graph editor; it must be
  * rendered inside its own ReactFlowProvider.
  */
@@ -150,7 +163,35 @@ export function GraphCanvas({
   const flowRef = useRef<HTMLDivElement>(null)
   const dragGroupRef = useRef<DragGroup | null>(null)
   const marqueeRef = useRef<MarqueeSnapshot | null>(null)
+  const rightDownRef = useRef<{ x: number; y: number } | null>(null)
+  const [contextMenu, setContextMenu] = useState<{
+    screenPos: { x: number; y: number }
+    flowPos: { x: number; y: number }
+  } | null>(null)
   const { screenToFlowPosition } = useReactFlow()
+  const history = useGraphHistory({ nodes, edges, setNodes, setEdges })
+  const { undo, redo } = history
+
+  // Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z). Listened for on the document, like
+  // React Flow's Delete, and only by the visible canvas. Text fields keep
+  // their own undo.
+  useEffect(() => {
+    if (!keyboardActive) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return
+      if (isTextTarget(e.target)) return
+      const key = e.key.toLowerCase()
+      if (key === 'z' && !e.shiftKey) {
+        e.preventDefault()
+        undo()
+      } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
+        e.preventDefault()
+        redo()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [keyboardActive, undo, redo])
 
   const onConnect = useCallback(
     (connection: Connection) => {
@@ -177,8 +218,88 @@ export function GraphCanvas({
     el._lastScreenPos = { x: e.clientX - rect.left, y: e.clientY - rect.top }
   }, [screenToFlowPosition])
 
+  // --- Copy / paste ---
+
+  const copy = useCallback(() => {
+    const copied = copySelection(nodes, edges)
+    if (copied) writeGraphClipboard(copied)
+  }, [nodes, edges])
+
+  /** Pastes at a flow position, or at the cursor (or the view's middle). */
+  const paste = useCallback((at?: { x: number; y: number }) => {
+    const copied = readGraphClipboard()
+    if (!copied) return
+    let position = at ?? (flowRef.current as FlowDiv | null)?._lastFlowPos
+    if (!position) {
+      const rect = flowRef.current?.getBoundingClientRect()
+      position = screenToFlowPosition(rect
+        ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+        : { x: window.innerWidth / 2, y: window.innerHeight / 2 })
+    }
+    const pasted = pasteClipboard(copied, position)
+    setNodes((current) => refreshCommentMembership([
+      ...current.map((n) => (n.selected ? { ...n, selected: false } : n)),
+      ...pasted.nodes,
+    ]))
+    setEdges((current) => [
+      ...current.map((e) => (e.selected ? { ...e, selected: false } : e)),
+      ...pasted.edges,
+    ])
+  }, [screenToFlowPosition, setNodes, setEdges])
+
+  const handleContextMenu = useCallback((e: React.MouseEvent) => {
+    if (isTextTarget(e.target)) return
+    e.preventDefault()
+    const down = rightDownRef.current
+    rightDownRef.current = null
+    // A right-drag pans the canvas; only a right-click opens the menu.
+    if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > RIGHT_CLICK_SLOP) return
+    const rect = flowRef.current?.getBoundingClientRect()
+    if (!rect) return
+    // Right-clicking a node outside the selection copies just that node.
+    const nodeId = (e.target as HTMLElement).closest?.('.react-flow__node')?.getAttribute('data-id')
+    if (nodeId && !nodes.find((n) => n.id === nodeId)?.selected) {
+      setNodes((current) => current.map((n) => {
+        const selected = n.id === nodeId
+        return !!n.selected === selected ? n : { ...n, selected }
+      }))
+    }
+    setPalette(null)
+    setContextMenu({
+      // Kept inside the canvas so the menu is never cut off at an edge.
+      screenPos: {
+        x: Math.max(0, Math.min(e.clientX - rect.left, rect.width - CONTEXT_MENU_SIZE.width)),
+        y: Math.max(0, Math.min(e.clientY - rect.top, rect.height - CONTEXT_MENU_SIZE.height)),
+      },
+      flowPos: screenToFlowPosition({ x: e.clientX, y: e.clientY }),
+    })
+  }, [nodes, setNodes, screenToFlowPosition])
+
+  // The menu closes on any press outside it, anywhere on the page.
+  useEffect(() => {
+    if (!contextMenu) return
+    const close = (e: PointerEvent) => {
+      if (!(e.target as HTMLElement | null)?.closest?.('.graph-context-menu')) setContextMenu(null)
+    }
+    document.addEventListener('pointerdown', close, true)
+    return () => document.removeEventListener('pointerdown', close, true)
+  }, [contextMenu])
+
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && !isTextTarget(e.target)) {
+        const key = e.key.toLowerCase()
+        if (key === 'c') {
+          e.preventDefault()
+          copy()
+          return
+        }
+        if (key === 'v') {
+          e.preventDefault()
+          paste()
+          return
+        }
+      }
       if (e.key === 'Tab' && !palette) {
         e.preventDefault()
         const el = flowRef.current as FlowDiv
@@ -186,9 +307,12 @@ export function GraphCanvas({
         const flowPos = el._lastFlowPos ?? screenToFlowPosition({ x: screenPos.x, y: screenPos.y })
         setPalette({ screenPos, flowPos })
       }
-      if (e.key === 'Escape') setPalette(null)
+      if (e.key === 'Escape') {
+        setPalette(null)
+        setContextMenu(null)
+      }
     },
-    [palette, screenToFlowPosition]
+    [palette, screenToFlowPosition, copy, paste]
   )
 
   const handlePaletteSelect = useCallback(
@@ -266,6 +390,7 @@ export function GraphCanvas({
   // and merge them back in when the marquee ends.
   const handlePointerDownCapture = useCallback(
     (e: React.PointerEvent) => {
+      if (e.button === 2) rightDownRef.current = { x: e.clientX, y: e.clientY }
       if (e.button !== 0) return
       const mode: MarqueeMode = e.ctrlKey || e.metaKey ? 'remove' : e.shiftKey ? 'add' : 'replace'
       marqueeRef.current = {
@@ -320,6 +445,7 @@ export function GraphCanvas({
       onKeyDown={handleKeyDown}
       onMouseMove={handleMouseMove}
       onPointerDownCapture={handlePointerDownCapture}
+      onContextMenu={handleContextMenu}
     >
       <ReactFlow
         nodes={nodes}
@@ -342,6 +468,24 @@ export function GraphCanvas({
       >
         <Background />
         <Controls />
+        <Panel position="top-left" className="node-graph__config">
+          <button
+            className="node-graph__config-btn"
+            title="Undo (Ctrl+Z)"
+            onClick={undo}
+            disabled={!history.canUndo}
+          >
+            Undo
+          </button>
+          <button
+            className="node-graph__config-btn"
+            title="Redo (Ctrl+Y or Ctrl+Shift+Z)"
+            onClick={redo}
+            disabled={!history.canRedo}
+          >
+            Redo
+          </button>
+        </Panel>
         {children}
       </ReactFlow>
       {palette && (
@@ -350,6 +494,37 @@ export function GraphCanvas({
           onSelect={handlePaletteSelect}
           onClose={() => setPalette(null)}
         />
+      )}
+      {contextMenu && (
+        <div
+          className="graph-context-menu"
+          role="menu"
+          style={{ left: contextMenu.screenPos.x, top: contextMenu.screenPos.y }}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          <button
+            className="graph-context-menu__item"
+            role="menuitem"
+            disabled={!nodes.some((n) => n.selected && n.type !== OUTPUT_NODE_TYPE)}
+            onClick={() => {
+              copy()
+              setContextMenu(null)
+            }}
+          >
+            Copy<span className="graph-context-menu__key">Ctrl+C</span>
+          </button>
+          <button
+            className="graph-context-menu__item"
+            role="menuitem"
+            disabled={!readGraphClipboard()}
+            onClick={() => {
+              paste(contextMenu.flowPos)
+              setContextMenu(null)
+            }}
+          >
+            Paste<span className="graph-context-menu__key">Ctrl+V</span>
+          </button>
+        </div>
       )}
     </div>
   )

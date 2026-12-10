@@ -1,0 +1,1 @@
+pleae add an undo and redo to the aggregation graph and trend analysis.

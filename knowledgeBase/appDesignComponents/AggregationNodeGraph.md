@@ -6,6 +6,8 @@ This is a node graph that is similar to Unreal Engine blueprint.
 
 * Have basic node management operations, marquee selection, shift to add select, ctrl to deselect. delete button to delete.
     * Left-drag on empty canvas draws the selection box (Shift+drag adds to the selection, Ctrl+drag removes from it). Middle- or right-drag pans the canvas.
+    * Undo / Redo buttons (top-left) and Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) step through graph edits. A drag or a burst of typing is one step; selection is not an edit.
+    * Ctrl+C / Ctrl+V, or right-click Copy / Paste, copy the selected nodes (and the connections among them) and paste fresh copies at the cursor. The Output node is never copied. The clipboard is shared, so nodes can move between the Aggregation Graph and a Trend Analysis graph.
 
 * Node can have input data pin(s) and output data pin(s). Some node does not have input data pin. User can drag and connect pins, if a pin has a connect already, dragging another connect on it will disconnect the existing pin.
 

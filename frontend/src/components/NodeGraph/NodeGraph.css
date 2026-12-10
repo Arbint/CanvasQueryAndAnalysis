@@ -409,6 +409,46 @@
 }
 
 
+/* Right-click menu (copy / paste) */
+.graph-context-menu {
+  position: absolute;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  min-width: 160px;
+  padding: var(--space-1) 0;
+  background-color: var(--color-bg-elevated);
+  border: 1px solid var(--color-surface-border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+}
+
+.graph-context-menu__item {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+}
+
+.graph-context-menu__item:hover:not(:disabled) {
+  background-color: var(--color-bg-hover);
+  color: var(--color-text-heading);
+}
+
+.graph-context-menu__item:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.graph-context-menu__key {
+  color: var(--color-text-muted);
+}
+
+
 /* Save / Load panel (top-right of the graph canvas) */
 .node-graph__config {
   display: flex;
@@ -428,6 +468,12 @@
 .node-graph__config-btn:hover {
   border-color: var(--color-accent-blue);
   color: var(--color-text-heading);
+}
+
+.node-graph__config-btn:disabled {
+  border-color: var(--color-surface-border);
+  color: var(--color-text-muted);
+  cursor: default;
 }
 
 .node-graph__config-input {

@@ -67,7 +67,7 @@ function GraphEditor({ title, scope, initialName, initialGraph, onSave, onCancel
         </label>
       </div>
       <div className="graph-editor__hint">
-        Tab adds a node. The card's students are whatever connects to the <strong>Output</strong> node.
+        Tab adds a node; Ctrl+C / Ctrl+V (or right-click) copy and paste; Ctrl+Z / Ctrl+Y undo and redo. The card's students are whatever connects to the <strong>Output</strong> node.
         {!outputConnected && <span className="graph-editor__warn"> Nothing is connected to Output yet.</span>}
       </div>
       {hasScope(scope) && (

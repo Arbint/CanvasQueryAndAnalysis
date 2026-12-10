@@ -1,0 +1,1 @@
+Allow Ctrl+C, Ctrl+V and right-click copy paste for aggregation graph and trend analysis.
