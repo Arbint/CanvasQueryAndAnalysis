@@ -1,0 +1,1 @@
+For the aggregation graph, add a box selection feature to allow the user to box select multiple nodes.

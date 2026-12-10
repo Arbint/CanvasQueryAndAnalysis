@@ -5,6 +5,7 @@ This is a node graph that is similar to Unreal Engine blueprint.
 * Hit the tab button will allow the user to search and make nodes in the node graph, the node will be create under the cursor
 
 * Have basic node management operations, marquee selection, shift to add select, ctrl to deselect. delete button to delete.
+    * Left-drag on empty canvas draws the selection box (Shift+drag adds to the selection, Ctrl+drag removes from it). Middle- or right-drag pans the canvas.
 
 * Node can have input data pin(s) and output data pin(s). Some node does not have input data pin. User can drag and connect pins, if a pin has a connect already, dragging another connect on it will disconnect the existing pin.
 

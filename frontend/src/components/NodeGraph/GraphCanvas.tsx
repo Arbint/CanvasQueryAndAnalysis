@@ -2,6 +2,7 @@ import {
   Background,
   Controls,
   ReactFlow,
+  SelectionMode,
   addEdge,
   useReactFlow,
   type Connection,
@@ -47,6 +48,20 @@ const COMMENT_BOX_HEIGHT = 260
 type CommentBoxData = Record<string, unknown> & {
   childIds?: string[]
 }
+
+/** How a finished marquee combines with the selection that existed before it. */
+type MarqueeMode = 'replace' | 'add' | 'remove'
+
+type MarqueeSnapshot = {
+  mode: MarqueeMode
+  selectedIds: Set<string>
+}
+
+/**
+ * Left-drag on empty canvas draws the marquee; the middle and right buttons
+ * pan, as in Unreal's blueprint editor.
+ */
+const PAN_BUTTONS = [1, 2]
 
 type DragGroup = {
   commentId: string
@@ -134,6 +149,7 @@ export function GraphCanvas({
   const [palette, setPalette] = useState<{ screenPos: { x: number; y: number }; flowPos: { x: number; y: number } } | null>(null)
   const flowRef = useRef<HTMLDivElement>(null)
   const dragGroupRef = useRef<DragGroup | null>(null)
+  const marqueeRef = useRef<MarqueeSnapshot | null>(null)
   const { screenToFlowPosition } = useReactFlow()
 
   const onConnect = useCallback(
@@ -245,6 +261,38 @@ export function GraphCanvas({
     [setNodes]
   )
 
+  // React Flow clears the selection as soon as a marquee starts, so remember
+  // the selection and the modifier at pointer-down (before React Flow sees it)
+  // and merge them back in when the marquee ends.
+  const handlePointerDownCapture = useCallback(
+    (e: React.PointerEvent) => {
+      if (e.button !== 0) return
+      const mode: MarqueeMode = e.ctrlKey || e.metaKey ? 'remove' : e.shiftKey ? 'add' : 'replace'
+      marqueeRef.current = {
+        mode,
+        selectedIds: new Set(nodes.filter((n) => n.selected).map((n) => n.id)),
+      }
+    },
+    [nodes]
+  )
+
+  const handleSelectionEnd = useCallback(() => {
+    const snapshot = marqueeRef.current
+    marqueeRef.current = null
+    if (!snapshot || snapshot.mode === 'replace') return
+    setNodes((currentNodes) => currentNodes.map((node) => {
+      const boxed = !!node.selected
+      const before = snapshot.selectedIds.has(node.id)
+      const selected = snapshot.mode === 'add' ? before || boxed : before && !boxed
+      return selected === boxed ? node : { ...node, selected }
+    }))
+    if (snapshot.mode === 'remove') {
+      // Drop edge highlights the marquee added; edges are re-selected by
+      // clicking them, not by box.
+      setEdges((currentEdges) => currentEdges.map((edge) => (edge.selected ? { ...edge, selected: false } : edge)))
+    }
+  }, [setNodes, setEdges])
+
   const handleNodeDoubleClick: NodeMouseHandler = useCallback(
     (_, node) => {
       if (node.type === 'commentBoxNode') return
@@ -271,6 +319,7 @@ export function GraphCanvas({
       tabIndex={0}
       onKeyDown={handleKeyDown}
       onMouseMove={handleMouseMove}
+      onPointerDownCapture={handlePointerDownCapture}
     >
       <ReactFlow
         nodes={nodes}
@@ -284,7 +333,10 @@ export function GraphCanvas({
         onNodeDoubleClick={handleNodeDoubleClick}
         nodeTypes={NODE_TYPE_MAP}
         selectionOnDrag
-        multiSelectionKeyCode="Shift"
+        panOnDrag={PAN_BUTTONS}
+        selectionMode={SelectionMode.Full}
+        onSelectionEnd={handleSelectionEnd}
+        multiSelectionKeyCode={['Shift', 'Control', 'Meta']}
         deleteKeyCode={keyboardActive ? 'Delete' : null}
         fitView
       >
