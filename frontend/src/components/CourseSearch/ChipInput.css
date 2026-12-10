@@ -53,6 +53,17 @@
   color: var(--color-btn-primary-hover);
 }
 
+.chip-input__clear {
+  margin-left: auto;
+  padding: 0 var(--space-1);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.chip-input__clear:hover {
+  color: var(--color-accent-red);
+}
+
 .chip-input__editor {
   display: flex;
   flex-direction: column;

@@ -28,9 +28,11 @@ interface ChipInputProps {
   placeholder?: string
   /** When given, the dropdown gets a "Presets" entry opening a preset sub menu. */
   presets?: ChipPresets
+  /** Shows a Clear button (while there are chips) that removes them all. */
+  clearable?: boolean
 }
 
-export function ChipInput({ values, onChange, suggestions, placeholder = 'Add...', presets }: ChipInputProps) {
+export function ChipInput({ values, onChange, suggestions, placeholder = 'Add...', presets, clearable = false }: ChipInputProps) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const [menuView, setMenuView] = useState<'suggestions' | 'presets'>('suggestions')
@@ -220,6 +222,16 @@ export function ChipInput({ values, onChange, suggestions, placeholder = 'Add...
         </div>
       ) : (
         <button className="chip-input__add" onClick={openInput} aria-label="Add item">+</button>
+      )}
+
+      {clearable && values.length > 0 && (
+        <button
+          className="chip-input__clear"
+          onClick={() => onChange([])}
+          title="Remove all"
+        >
+          Clear
+        </button>
       )}
     </div>
   )

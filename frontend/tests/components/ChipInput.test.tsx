@@ -53,3 +53,20 @@ describe('ChipInput', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 })
+
+describe('ChipInput clear button', () => {
+  it('is hidden unless clearable and holding chips', () => {
+    const { rerender } = render(<ChipInput values={['a']} onChange={() => {}} />)
+    expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument()
+    rerender(<ChipInput values={[]} onChange={() => {}} clearable />)
+    expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument()
+  })
+
+  it('removes every chip', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<ChipInput values={['Fall 2025', 'Fall 2026']} onChange={onChange} clearable />)
+    await user.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(onChange).toHaveBeenCalledWith([])
+  })
+})

@@ -273,11 +273,12 @@ export function CourseSearch() {
             suggestions={termSuggestions}
             placeholder="Search semester…"
             presets={semesterPresets}
+            clearable
           />
         </div>
         <div className="course-search__filter-row">
           <span className="course-search__filter-label">Keyword</span>
-          <ChipInput values={keywords} onChange={setKeywords} placeholder="Search keyword…" />
+          <ChipInput values={keywords} onChange={setKeywords} placeholder="Search keyword…" clearable />
         </div>
         <div className="course-search__actions">
           <button
