@@ -66,6 +66,9 @@ type MarqueeSnapshot = {
  */
 const PAN_BUTTONS = [1, 2]
 
+/** How far the canvas zooms out (React Flow's default stops at 0.5). */
+const MIN_ZOOM = 0.1
+
 /** A right-button press that moves further than this is a pan, not a click. */
 const RIGHT_CLICK_SLOP = 4
 
@@ -479,6 +482,7 @@ export function GraphCanvas({
         onSelectionEnd={handleSelectionEnd}
         multiSelectionKeyCode={['Shift', 'Control', 'Meta']}
         deleteKeyCode={keyboardActive ? 'Delete' : null}
+        minZoom={MIN_ZOOM}
         fitView
       >
         <Background />
