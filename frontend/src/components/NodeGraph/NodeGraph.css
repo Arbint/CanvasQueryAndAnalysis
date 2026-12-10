@@ -374,7 +374,7 @@
   border: 1px solid var(--color-surface-border);
   border-radius: var(--radius-md);
   box-shadow: 0 4px 16px rgba(0,0,0,0.5);
-  width: 200px;
+  width: 300px;
   overflow: hidden;
 }
 
@@ -389,7 +389,7 @@
 
 .node-palette__list {
   list-style: none;
-  max-height: 200px;
+  max-height: 320px;
   overflow-y: auto;
 }
 
@@ -403,9 +403,43 @@
   transition: background-color var(--transition-fast);
 }
 
-.node-palette__item:hover {
+.node-palette__item:hover,
+.node-palette__item[data-active="true"] {
   background-color: var(--color-bg-hover);
   color: var(--color-text-heading);
+}
+
+.node-palette__item--course {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.node-palette__course-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.node-palette__course-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-xs, 11px);
+  color: var(--color-text-muted);
+}
+
+.node-palette__heading,
+.node-palette__empty {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-xs, 11px);
+  color: var(--color-text-muted);
+}
+
+.node-palette__heading {
+  border-top: 1px solid var(--color-surface-border);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 

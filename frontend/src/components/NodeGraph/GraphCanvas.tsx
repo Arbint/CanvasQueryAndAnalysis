@@ -69,6 +69,9 @@ const PAN_BUTTONS = [1, 2]
 /** A right-button press that moves further than this is a pan, not a click. */
 const RIGHT_CLICK_SLOP = 4
 
+/** Room the Tab search needs (search box plus a full list). */
+const PALETTE_SIZE = { width: 300, height: 360 }
+
 /** Room the right-click menu needs, to keep it inside the canvas. */
 const CONTEXT_MENU_SIZE = { width: 170, height: 80 }
 
@@ -303,7 +306,12 @@ export function GraphCanvas({
       if (e.key === 'Tab' && !palette) {
         e.preventDefault()
         const el = flowRef.current as FlowDiv
-        const screenPos = el._lastScreenPos ?? { x: 100, y: 100 }
+        const cursor = el._lastScreenPos ?? { x: 100, y: 100 }
+        // Kept inside the canvas so the search box and its list stay visible.
+        const screenPos = {
+          x: Math.max(0, Math.min(cursor.x, el.clientWidth - PALETTE_SIZE.width)),
+          y: Math.max(0, Math.min(cursor.y, el.clientHeight - PALETTE_SIZE.height)),
+        }
         const flowPos = el._lastFlowPos ?? screenToFlowPosition({ x: screenPos.x, y: screenPos.y })
         setPalette({ screenPos, flowPos })
       }
@@ -316,7 +324,7 @@ export function GraphCanvas({
   )
 
   const handlePaletteSelect = useCallback(
-    (type: string) => {
+    (type: string, initialData?: Record<string, unknown>) => {
       if (!palette) return
       const newNode: Node = {
         id: nextId(),
@@ -324,7 +332,7 @@ export function GraphCanvas({
         position: palette.flowPos,
         data: type === 'commentBoxNode'
           ? { label: 'Comment', color: 'amber', childIds: [] } satisfies CommentBoxData
-          : {},
+          : { ...initialData },
         style: type === 'commentBoxNode'
           ? { width: COMMENT_BOX_WIDTH, height: COMMENT_BOX_HEIGHT }
           : undefined,
@@ -332,9 +340,16 @@ export function GraphCanvas({
       }
       setNodes((ns) => [...ns, newNode])
       setPalette(null)
+      flowRef.current?.focus()
     },
     [palette, setNodes]
   )
+
+  const handlePaletteClose = useCallback((refocus: boolean) => {
+    setPalette(null)
+    // Tab / Escape hand the keyboard back to the canvas, so Tab reopens it.
+    if (refocus) flowRef.current?.focus()
+  }, [])
 
   const handleNodeDragStart: OnNodeDrag<Node> = useCallback(
     (_, node) => {
@@ -492,7 +507,7 @@ export function GraphCanvas({
         <NodePalette
           position={palette.screenPos}
           onSelect={handlePaletteSelect}
-          onClose={() => setPalette(null)}
+          onClose={handlePaletteClose}
         />
       )}
       {contextMenu && (

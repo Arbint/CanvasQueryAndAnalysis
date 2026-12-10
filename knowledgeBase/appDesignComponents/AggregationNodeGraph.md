@@ -3,6 +3,8 @@
 This is a node graph that is similar to Unreal Engine blueprint.
 
 * Hit the tab button will allow the user to search and make nodes in the node graph, the node will be create under the cursor
+    * Typing in the search also lists matching courses from the course list (name, code, instructor or term); picking one creates a Course node with that course already selected. Arrow keys move through the list, Enter picks.
+    * Tab again, Escape, or a left click anywhere else closes the search.
 
 * Have basic node management operations, marquee selection, shift to add select, ctrl to deselect. delete button to delete.
     * Left-drag on empty canvas draws the selection box (Shift+drag adds to the selection, Ctrl+drag removes from it). Middle- or right-drag pans the canvas.
