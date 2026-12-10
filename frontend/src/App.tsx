@@ -5,6 +5,7 @@ import { CourseSearch } from './components/CourseSearch/CourseSearch'
 import { WorkingArea } from './components/WorkingArea/WorkingArea'
 import { StudentList } from './components/StudentList/StudentList'
 import { LoadProgressModal } from './components/shared/LoadProgressModal'
+import { forgetCanvasToken, useUsesBrowserToken } from './components/TokenGate/TokenGate'
 import {
   cleanGraphSnapshot,
   cleanTrendAnalyses,
@@ -29,6 +30,7 @@ export function App() {
     loadStatus,
     setLoadStatus,
   } = useAppStore()
+  const usesBrowserToken = useUsesBrowserToken()
 
   const buildSession = (): SavedSession => ({
     version: 1,
@@ -88,6 +90,17 @@ export function App() {
         {/* Save / Load live in the Aggregation Graph and Trend Analysis. */}
         <div className="app__session-actions">
           {loadStatus && <span className="app__session-status">{loadStatus}</span>}
+          {usesBrowserToken && (
+            <button
+              className="btn btn--secondary"
+              title="Remove the Canvas token entered in this browser and enter another"
+              onClick={() => {
+                if (window.confirm('Forget the Canvas token in this browser? You will need to enter it again.')) forgetCanvasToken()
+              }}
+            >
+              Forget token
+            </button>
+          )}
         </div>
       </header>
       <main className="app__main">

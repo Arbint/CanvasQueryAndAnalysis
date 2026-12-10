@@ -52,27 +52,34 @@ if errorlevel 1 (
 )
 echo [OK] Node.js
 
-REM -- Canvas credentials
-REM    Accepts user/system env vars or backend\.env file
-if defined CANVAS_API_TOKEN if defined CANVAS_API_URL (
-    echo [OK] Canvas credentials ^(environment variables^)
+REM -- Canvas settings
+REM    CANVAS_API_URL is required (user/system env var or backend\.env).
+REM    CANVAS_API_TOKEN is optional: without it, the app asks each user for
+REM    their own token in the browser.
+if defined CANVAS_API_URL (
+    echo [OK] Canvas URL ^(environment variable^)
     goto :creds_ok
 )
 if exist "%BACKEND%\.env" (
-    echo [OK] Canvas credentials ^(backend\.env^)
+    echo [OK] Canvas settings ^(backend\.env^)
     goto :creds_ok
 )
 echo.
-echo [ERROR] Canvas credentials not found.
+echo [ERROR] Canvas URL not found.
 echo.
 echo   Option 1 - Set user environment variables:
-echo     CANVAS_API_TOKEN = your_token_here
 echo     CANVAS_API_URL   = https://your.canvas.instance
+echo     CANVAS_API_TOKEN = your_token_here   ^(optional^)
 echo.
-echo   Option 2 - Create the file backend\.env with those two lines.
+echo   Option 2 - Create the file backend\.env with those lines.
+echo.
+echo   Without CANVAS_API_TOKEN the app asks for a token in the browser.
 echo.
 pause & exit /b 1
 :creds_ok
+if not defined CANVAS_API_TOKEN if not exist "%BACKEND%\.env" (
+    echo [--] No CANVAS_API_TOKEN: the app will ask for a Canvas token in the browser.
+)
 
 REM -- Network access mode
 echo.

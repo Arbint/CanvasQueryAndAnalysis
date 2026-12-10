@@ -1,3 +1,4 @@
+import { getCanvasToken } from '../lib/canvasToken'
 import type { Account, AuditMatch, Course, CourseQuery, Gradebook, Instructor, Student, Term } from './types'
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
@@ -11,8 +12,16 @@ export class ApiError extends Error {
   }
 }
 
-async function get<T>(path: string): Promise<T> {
-  const response = await fetch(`${BASE_URL}${path}`)
+/** Detail of the 401 the server sends when it has no token and none was sent. */
+export const TOKEN_REQUIRED = 'canvas_token_required'
+
+/** The browser's Canvas token, for a server without CANVAS_API_TOKEN. */
+function authHeaders(token = getCanvasToken()): HeadersInit | undefined {
+  return token ? { 'X-Canvas-Token': token } : undefined
+}
+
+async function get<T>(path: string, token?: string): Promise<T> {
+  const response = await fetch(`${BASE_URL}${path}`, { headers: authHeaders(token) })
   if (!response.ok) {
     const text = await response.text().catch(() => response.statusText)
     throw new ApiError(response.status, text)
@@ -20,7 +29,27 @@ async function get<T>(path: string): Promise<T> {
   return response.json() as Promise<T>
 }
 
+export interface ConnectionStatus {
+  token_configured: boolean
+  url_configured: boolean
+}
+
 export const api = {
+  /** What the server is configured with; null when it doesn't say (the mock backend). */
+  async getConnection(): Promise<ConnectionStatus | null> {
+    try {
+      return await get<ConnectionStatus>('/api/connection')
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null
+      throw error
+    }
+  },
+
+  /** Checks a token (or the one in use) against Canvas. */
+  verifyConnection(token?: string): Promise<{ ok: boolean }> {
+    return get('/api/connection/verify', token)
+  },
+
   getAccounts(): Promise<Account[]> {
     return get('/api/accounts')
   },

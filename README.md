@@ -51,6 +51,8 @@ CANVAS_API_TOKEN=your_canvas_api_token_here
 CANVAS_API_URL=https://your.canvas.instance.edu
 ```
 
+`CANVAS_API_TOKEN` is optional. Without it, the app asks each user for their own Canvas access token when it opens (Canvas: **Account → Settings → Approved Integrations → New Access Token**). The token is checked against Canvas, then kept in that browser only — until the browser closes, or until **Forget token** if "Remember on this computer" was ticked — and sent with each request in the `X-Canvas-Token` header. It is never stored on the server or in saved files. In LAN mode this lets each person use their own token. `CANVAS_API_URL` must always be set on the server.
+
 Then run:
 
 ```bat
@@ -326,7 +328,7 @@ The frontend defaults to this API URL unless `VITE_API_URL` is set.
 
 ### Real Canvas Mode Fails On Startup
 
-Check that `backend/.env` exists or that these environment variables are set:
+Check that `backend/.env` exists or that these environment variables are set (`CANVAS_API_TOKEN` may be left out; the app then asks for a token in the browser):
 
 ```text
 CANVAS_API_TOKEN

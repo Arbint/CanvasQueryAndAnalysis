@@ -1,0 +1,40 @@
+/* Canvas token sign-in, shown before the app when the server has no token. */
+.token-gate {
+  background-color: var(--color-bg-base);
+}
+
+.token-gate__checking {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.token-gate__text {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  color: var(--color-text-primary);
+}
+
+.token-gate__text code {
+  color: var(--color-text-heading);
+}
+
+.token-gate__remember {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+}
+
+.token-gate__hint {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.token-gate__error {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-accent-red);
+}
